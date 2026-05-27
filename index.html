@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E53935;
+    --red-dim: rgba(229,57,53,0.15);
+    --red-dark: #B71C1C;
+    --bg: #0D0D0D;
+    --surface: #141414;
+    --surface2: #1A1A1A;
+    --surface3: #222222;
+    --border: #2A2A2A;
+    --text: #F0F0F0;
+    --text2: #A0A0A0;
+    --text3: #606060;
+    --blue: #4488FF;
+    --green: #4CAF50;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  h1,h2,h3,h4 { font-family: 'Rajdhani', sans-serif; }
+
+  /* ── Auth screen ── */
+  #auth-screen {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 100vh;
+    padding: 24px;
+  }
+  .auth-logo {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 48px; font-weight: 700; margin-bottom: 8px;
+  }
+  .auth-logo span { color: var(--red); }
+  .auth-sub { color: var(--text2); margin-bottom: 40px; font-size: 15px; }
+  .auth-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px; width: 100%; max-width: 400px;
+  }
+  .auth-card h2 { font-size: 22px; margin-bottom: 8px; }
+  .auth-card p { color: var(--text2); font-size: 14px; margin-bottom: 24px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 12px 20px; border-radius: var(--radius);
+    border: none; cursor: pointer; font-family: 'Nunito', sans-serif;
+    font-size: 14px; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-red { background: var(--red); color: #fff; width: 100%; }
+  .btn-red:hover { background: var(--red-dark); }
+  .btn-outline {
+    background: transparent; color: var(--text2);
+    border: 1px solid var(--border); width: 100%;
+  }
+  .btn-outline:hover { border-color: var(--text3); color: var(--text); }
+  .btn-sm { padding: 8px 14px; font-size: 13px; width: auto; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── App shell ── */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
+  #app.visible { display: flex; }
+
+  /* ── Nav ── */
+  nav {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 20px; display: flex; align-items: center;
+    justify-content: space-between; height: 56px; position: sticky;
+    top: 0; z-index: 100;
+  }
+  .nav-logo { font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 700; }
+  .nav-logo span { color: var(--red); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--text2);
+    transition: all 0.2s; border: none; background: transparent;
+    font-family: 'Nunito', sans-serif;
+  }
+  .nav-tab.active { background: var(--red-dim); color: var(--red); }
+  .nav-tab:hover:not(.active) { background: var(--surface3); color: var(--text); }
+  .nav-user { display: flex; align-items: center; gap: 10px; }
+  .nav-uid {
+    font-size: 11px; color: var(--text3); font-family: monospace;
+    background: var(--surface3); padding: 4px 8px; border-radius: 6px;
+  }
+
+  /* ── Main ── */
+  main { flex: 1; padding: 24px 20px; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+  /* ── Tabs ── */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-header h2 { font-size: 24px; }
+  .section-header p { color: var(--text2); font-size: 13px; margin-top: 2px; }
+
+  /* ── Search bar ── */
+  .search-bar {
+    display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .search-input {
+    flex: 1; min-width: 200px; background: var(--surface2);
+    border: 1px solid var(--border); color: var(--text);
+    padding: 10px 14px; border-radius: var(--radius); font-size: 14px;
+    font-family: 'Nunito', sans-serif; outline: none; transition: border 0.2s;
+  }
+  .search-input:focus { border-color: var(--red); }
+  .tag-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tag-chip {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; cursor: pointer;
+    background: var(--surface3); color: var(--text2); border: 1px solid var(--border);
+    transition: all 0.2s; font-family: 'Nunito', sans-serif;
+  }
+  .tag-chip.active { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+
+  /* ── Character grid ── */
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .char-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s; position: relative;
+  }
+  .char-card:hover { transform: translateY(-3px); border-color: var(--red); }
+  .char-card-media {
+    width: 100%; aspect-ratio: 3/4; object-fit: cover;
+    background: var(--surface3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; color: var(--text3); position: relative; overflow: hidden;
+  }
+  .char-card-media img {
+    width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0;
+  }
+  .char-card-media .initials-bg {
+    width: 100%; height: 100%; display: flex; align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    font-family: 'Rajdhani', sans-serif; font-size: 52px; font-weight: 700;
+    color: rgba(255,255,255,0.3);
+  }
+  .char-card-scrim {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 120px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.92));
+  }
+  .char-card-info {
+    position: absolute; bottom: 0; left: 0; right: 0; padding: 12px;
+  }
+  .char-card-name {
+    font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 700;
+    color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .char-card-sub { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 1px; }
+  .char-card-tags { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+  .char-tag {
+    padding: 2px 8px; border-radius: 10px; font-size: 10px;
+    background: rgba(229,57,53,0.25); color: var(--red);
+  }
+  .char-card-badge {
+    position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7);
+    border-radius: 8px; padding: 3px 8px; font-size: 10px; color: var(--text2);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .mine-badge {
+    position: absolute; top: 8px; left: 8px; background: rgba(229,57,53,0.8);
+    border-radius: 8px; padding: 3px 8px; font-size: 10px; color: #fff;
+    font-weight: 600;
+  }
+  .char-card-actions {
+    padding: 10px 12px; display: flex; gap: 8px; border-top: 1px solid var(--border);
+  }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--text2);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 20px; color: var(--text); margin-bottom: 8px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8); z-index: 1000;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; width: 100%; max-width: 600px;
+    max-height: 90vh; overflow-y: auto; padding: 24px;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .modal-header h3 { font-size: 22px; }
+  .modal-close {
+    background: var(--surface3); border: none; color: var(--text2);
+    width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+    font-size: 18px; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: var(--border); color: var(--text); }
+
+  /* ── Form fields ── */
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block; font-size: 13px; color: var(--text2);
+    margin-bottom: 6px; font-weight: 600;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; background: var(--surface3); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 14px; border-radius: var(--radius);
+    font-size: 14px; font-family: 'Nunito', sans-serif; outline: none;
+    transition: border 0.2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--red);
+  }
+  .form-select { cursor: pointer; }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-section {
+    font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 600;
+    color: var(--text); margin: 20px 0 12px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-actions {
+    display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .form-actions .btn { width: auto; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--border);
+    padding: 12px 20px; border-radius: 10px; font-size: 14px;
+    z-index: 9999; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  #toast.success { border-color: var(--green); color: var(--green); }
+  #toast.error { border-color: var(--red); color: var(--red); }
+
+  /* ── Loading ── */
+  .spinner {
+    width: 20px; height: 20px; border: 2px solid var(--border);
+    border-top-color: var(--red); border-radius: 50%;
+    animation: spin 0.7s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-center {
+    display: flex; align-items: center; justify-content: center;
+    padding: 60px; gap: 12px; color: var(--text2);
+  }
+
+  /* ── Stats row ── */
+  .stats-row {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .stat-pill {
+    background: var(--surface2); border: 1px solid var(--border);
+    padding: 6px 14px; border-radius: 20px; font-size: 13px; color: var(--text2);
+  }
+  .stat-pill strong { color: var(--text); }
+
+  /* ── Detail modal ── */
+  .detail-hero {
+    width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden;
+    background: var(--surface3); margin-bottom: 16px; position: relative;
+  }
+  .detail-hero img { width: 100%; height: 100%; object-fit: cover; }
+  .detail-hero .hero-initials {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif; font-size: 72px; font-weight: 700;
+    color: rgba(255,255,255,0.2);
+    background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  }
+  .detail-name { font-size: 28px; font-weight: 700; }
+  .detail-meta { color: var(--text2); font-size: 13px; margin: 4px 0 12px; }
+  .detail-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .detail-tag {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px;
+    background: var(--red-dim); color: var(--red); border: 1px solid rgba(229,57,53,0.3);
+  }
+  .detail-section { margin-bottom: 16px; }
+  .detail-section h4 { font-size: 13px; color: var(--text2); margin-bottom: 6px; font-family: 'Nunito', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .detail-section p { font-size: 14px; line-height: 1.6; color: var(--text); }
+  .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .detail-stat {
+    background: var(--surface3); border-radius: 10px; padding: 10px;
+    text-align: center;
+  }
+  .detail-stat .val { font-size: 14px; font-weight: 600; color: var(--text); }
+  .detail-stat .lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ── My characters tab ── */
+  .my-chars-actions { margin-bottom: 20px; }
+
+  /* ── Confirm dialog ── */
+  .confirm-modal { max-width: 400px; }
+  .confirm-modal p { color: var(--text2); font-size: 14px; margin-bottom: 20px; line-height: 1.5; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .char-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .nav-uid { display: none; }
+    nav { padding: 0 12px; }
+    main { padding: 16px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="auth-screen">
+  <div class="auth-logo"><span>AI</span> Companion</div>
+  <p class="auth-sub">Web Character Manager</p>
+  <div class="auth-card">
+    <h2>Welcome back</h2>
+    <p>Sign in to manage your community characters from any browser.</p>
+    <button class="btn btn-red" onclick="signInAnon()" id="signin-btn">
+      Continue as Guest
+    </button>
+    <div style="margin: 12px 0; text-align: center; color: var(--text3); font-size: 12px;">
+      Uses the same account as your Android app
+    </div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <nav>
+    <div class="nav-logo"><span>AI</span> Companion</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('community')" id="tab-community">Community</button>
+      <button class="nav-tab" onclick="switchTab('mine')" id="tab-mine">My Characters</button>
+      <button class="nav-tab" onclick="switchTab('create')" id="tab-create">+ Create</button>
+    </div>
+    <div class="nav-user">
+      <span class="nav-uid" id="uid-display">—</span>
+      <button class="btn btn-outline btn-sm" onclick="signOut()">Sign Out</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Community Tab -->
+    <div class="tab-content active" id="tab-content-community">
+      <div class="section-header">
+        <div>
+          <h2>Community Characters</h2>
+          <p>Browse and download characters shared by everyone</p>
+        </div>
+      </div>
+      <div class="search-bar">
+        <input class="search-input" id="community-search" placeholder="Search by name..."
+          oninput="filterCommunity()" />
+        <button class="btn btn-outline btn-sm" onclick="loadCommunity()">↻ Refresh</button>
+      </div>
+      <div class="tag-filters" id="community-tag-filters"></div>
+      <div id="community-stats" class="stats-row"></div>
+      <div id="community-grid" class="char-grid"></div>
+    </div>
+
+    <!-- My Characters Tab -->
+    <div class="tab-content" id="tab-content-mine">
+      <div class="section-header">
+        <div>
+          <h2>My Characters</h2>
+          <p>Characters you've published to the community</p>
+        </div>
+      </div>
+      <div class="my-chars-actions">
+        <button class="btn btn-red btn-sm" onclick="switchTab('create')">+ Create New</button>
+      </div>
+      <div id="mine-grid" class="char-grid"></div>
+    </div>
+
+    <!-- Create Tab -->
+    <div class="tab-content" id="tab-content-create">
+      <div class="section-header">
+        <div>
+          <h2 id="create-title">Create Character</h2>
+          <p>Build and publish a character to the community</p>
+        </div>
+      </div>
+      <div style="max-width: 640px;">
+        <input type="hidden" id="edit-doc-id" value="">
+
+        <div class="form-section">Basic Info</div>
+        <div class="form-group">
+          <label>Name *</label>
+          <input class="form-input" id="f-name" placeholder="Character name" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Gender</label>
+            <select class="form-select" id="f-gender">
+              <option value="">Select...</option>
+              <option>Female</option>
+              <option>Male</option>
+              <option>Non-binary</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Age</label>
+            <input class="form-input" id="f-age" placeholder="e.g. 24" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Personality</label>
+          <textarea class="form-textarea" id="f-personality" placeholder="Describe their personality traits..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Backstory</label>
+          <textarea class="form-textarea" id="f-backstory" placeholder="Their background and story..." style="min-height:100px;"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Relationship Type</label>
+          <select class="form-select" id="f-relationship">
+            <option value="">Select...</option>
+            <option>Friend</option>
+            <option>Best Friend</option>
+            <option>Friends with Benefits</option>
+            <option>Mentor</option>
+            <option>Rival</option>
+            <option>Colleague</option>
+            <option>Companion</option>
+            <option>Spouse</option>
+            <option>Sibling</option>
+            <option>Child</option>
+          </select>
+        </div>
+
+        <div class="form-section">Physical Description</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Hair Color</label>
+            <input class="form-input" id="f-hair-color" placeholder="e.g. Brown" />
+          </div>
+          <div class="form-group">
+            <label>Eye Color</label>
+            <input class="form-input" id="f-eye-color" placeholder="e.g. Blue" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Body Type</label>
+            <select class="form-select" id="f-body-type">
+              <option value="">Select...</option>
+              <option>Skinny</option><option>Petite</option><option>Athletic</option>
+              <option>Average</option><option>Curvy</option><option>Plus Size</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Skin Tone</label>
+            <select class="form-select" id="f-skin-tone">
+              <option value="">Select...</option>
+              <option>Fair</option><option>Light</option><option>Medium</option>
+              <option>Olive</option><option>Tan</option><option>Brown</option>
+              <option>Dark</option><option>Deep</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Additional Info</label>
+          <textarea class="form-textarea" id="f-additional" placeholder="Any other details, tattoos, piercings, distinctive features..."></textarea>
+        </div>
+
+        <div class="form-section">Avatar</div>
+        <div class="form-group">
+          <label>Avatar Image URL (optional)</label>
+          <input class="form-input" id="f-avatar-url" placeholder="https://... or leave blank" />
+          <div style="font-size:12px; color:var(--text3); margin-top:4px;">
+            Paste a direct image URL. On mobile you can use imgur.com to host photos.
+          </div>
+        </div>
+
+        <div class="form-section">Community Tags</div>
+        <div class="form-group">
+          <label>Tags (comma separated)</label>
+          <input class="form-input" id="f-tags" placeholder="Fantasy, Romance, Sci-Fi..." />
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-outline" onclick="clearForm()">Clear</button>
+          <button class="btn btn-red" onclick="publishCharacter()" id="publish-btn">
+            Publish to Community
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Character Detail Modal -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <h3 id="detail-modal-title">Character</h3>
+      <button class="modal-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div id="detail-modal-body"></div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal confirm-modal">
+    <div class="modal-header">
+      <h3>Delete Character?</h3>
+      <button class="modal-close" onclick="closeConfirm()">✕</button>
+    </div>
+    <p id="confirm-text">This will permanently remove this character from the community.</p>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-red" onclick="confirmDelete()" id="confirm-delete-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getAuth, signInAnonymously, onAuthStateChanged, signOut as fbSignOut
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc,
+  doc, query, orderBy, limit, where, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBSPTmypiTmhGtNBKgFXTfzkStL6atLBLs",
+  authDomain: "ai-companion-1ceaf.firebaseapp.com",
+  databaseURL: "https://ai-companion-1ceaf-default-rtdb.firebaseio.com",
+  projectId: "ai-companion-1ceaf",
+  storageBucket: "ai-companion-1ceaf.firebasestorage.app",
+  messagingSenderId: "736661811592",
+  appId: "1:736661811592:web:4c868b1821fc13e2654a3d"
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+const community = collection(db, "community");
+
+let currentUser = null;
+let allChars    = [];
+let pendingDeleteId = null;
+let editMode    = false;
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+
+window.signInAnon = async () => {
+  const btn = document.getElementById('signin-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Signing in...';
+  try {
+    await signInAnonymously(auth);
+  } catch(e) {
+    showToast('Sign in failed: ' + e.message, 'error');
+    btn.disabled = false;
+    btn.textContent = 'Continue as Guest';
+  }
+};
+
+window.signOut = async () => {
+  await fbSignOut(auth);
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('auth-screen').style.display = 'flex';
+  const btn = document.getElementById('signin-btn');
+  btn.disabled = false;
+  btn.textContent = 'Continue as Guest';
+};
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    currentUser = user;
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    const uid = user.uid;
+    document.getElementById('uid-display').textContent = uid.slice(0,8) + '...';
+    loadCommunity();
+    loadMine();
+  }
+});
+
+// ── Load community ────────────────────────────────────────────────────────────
+
+window.loadCommunity = async () => {
+  const grid = document.getElementById('community-grid');
+  grid.innerHTML = '<div class="loading-center"><span class="spinner"></span> Loading...</div>';
+  try {
+    const q   = query(community, orderBy('publishedAt', 'desc'), limit(100));
+    const snap = await getDocs(q);
+    allChars = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderCommunity(allChars);
+    buildTagFilters();
+    updateStats();
+  } catch(e) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+};
+
+function renderCommunity(chars) {
+  const grid = document.getElementById('community-grid');
+  if (!chars.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><h3>No characters yet</h3><p>Be the first to publish one!</p></div>';
+    return;
+  }
+  grid.innerHTML = chars.map(c => charCard(c, false)).join('');
+}
+
+window.loadMine = async () => {
+  if (!currentUser) return;
+  const grid = document.getElementById('mine-grid');
+  grid.innerHTML = '<div class="loading-center"><span class="spinner"></span> Loading...</div>';
+  try {
+    const q    = query(community, where('authorUid', '==', currentUser.uid), orderBy('publishedAt', 'desc'));
+    const snap = await getDocs(q);
+    const mine = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!mine.length) {
+      grid.innerHTML = '<div class="empty-state"><div class="empty-icon">✨</div><h3>None published yet</h3><p>Head to Create to publish your first character.</p></div>';
+      return;
+    }
+    grid.innerHTML = mine.map(c => charCard(c, true)).join('');
+  } catch(e) {
+    grid.innerHTML = `<div class="empty-state"><p>${e.message}</p></div>`;
+  }
+};
+
+// ── Card HTML ─────────────────────────────────────────────────────────────────
+
+function charCard(c, showActions) {
+  const isMine  = currentUser && c.authorUid === currentUser.uid;
+  const imgSrc  = c.cardImageUrl || c.avatarUrl || '';
+  const tags    = Array.isArray(c.tags) ? c.tags.slice(0,3) : [];
+  const initials = (c.name || '?').slice(0,2).toUpperCase();
+  const dl      = c.downloadCount || 0;
+  const meta    = [c.gender, c.age ? `Age ${c.age}` : ''].filter(Boolean).join(' · ');
+
+  const mediaHtml = imgSrc
+    ? `<img src="${escHtml(imgSrc)}" loading="lazy" onerror="this.style.display='none'" />`
+    : `<div class="initials-bg">${escHtml(initials)}</div>`;
+
+  const tagsHtml = tags.map(t => `<span class="char-tag">${escHtml(t)}</span>`).join('');
+
+  const actionsHtml = showActions || isMine ? `
+    <div class="char-card-actions">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="editChar('${c.id}')">Edit</button>
+      <button class="btn btn-sm" style="background:rgba(229,57,53,0.15);color:var(--red);border:1px solid rgba(229,57,53,0.3);"
+        onclick="deleteChar('${c.id}','${escHtml(c.name||'')}')">Del</button>
+    </div>` : '';
+
+  return `
+    <div class="char-card">
+      <div class="char-card-media" onclick="viewChar('${c.id}')">
+        ${mediaHtml}
+        <div class="char-card-scrim"></div>
+        <div class="char-card-info">
+          <div class="char-card-name">${escHtml(c.name || 'Unknown')}</div>
+          ${meta ? `<div class="char-card-sub">${escHtml(meta)}</div>` : ''}
+          ${tagsHtml ? `<div class="char-card-tags">${tagsHtml}</div>` : ''}
+        </div>
+        <div class="char-card-badge">⬇ ${dl}</div>
+        ${isMine ? '<div class="mine-badge">Mine</div>' : ''}
+      </div>
+      ${actionsHtml}
+    </div>`;
+}
+
+// ── View character detail ─────────────────────────────────────────────────────
+
+window.viewChar = (id) => {
+  const c = allChars.find(x => x.id === id);
+  if (!c) return;
+  const imgSrc  = c.cardImageUrl || c.avatarUrl || '';
+  const initials = (c.name || '?').slice(0,2).toUpperCase();
+  const tags     = Array.isArray(c.tags) ? c.tags : [];
+  const isMine   = currentUser && c.authorUid === currentUser.uid;
+
+  const heroHtml = imgSrc
+    ? `<img src="${escHtml(imgSrc)}" style="width:100%;height:100%;object-fit:cover;">`
+    : `<div class="hero-initials">${escHtml(initials)}</div>`;
+
+  const tagsHtml = tags.map(t => `<span class="detail-tag">${escHtml(t)}</span>`).join('');
+
+  const physFields = [
+    ['Hair', c.hairColor], ['Eyes', c.eyeColor], ['Body', c.bodyType],
+    ['Skin', c.skinTone], ['Height', c.height], ['Weight', c.weight]
+  ].filter(([,v]) => v);
+
+  const physHtml = physFields.length ? `
+    <div class="detail-section">
+      <h4>Appearance</h4>
+      <div class="detail-grid">
+        ${physFields.map(([l,v]) => `
+          <div class="detail-stat">
+            <div class="val">${escHtml(v)}</div>
+            <div class="lbl">${l}</div>
+          </div>`).join('')}
+      </div>
+    </div>` : '';
+
+  document.getElementById('detail-modal-title').textContent = c.name || 'Character';
+  document.getElementById('detail-modal-body').innerHTML = `
+    <div class="detail-hero">${heroHtml}</div>
+    <div class="detail-name">${escHtml(c.name || '')}</div>
+    <div class="detail-meta">${escHtml([c.gender, c.age ? `Age ${c.age}` : '', c.relationshipType].filter(Boolean).join(' · '))}</div>
+    ${tagsHtml ? `<div class="detail-tags">${tagsHtml}</div>` : ''}
+    ${c.personality ? `<div class="detail-section"><h4>Personality</h4><p>${escHtml(c.personality)}</p></div>` : ''}
+    ${c.backstory   ? `<div class="detail-section"><h4>Backstory</h4><p>${escHtml(c.backstory)}</p></div>` : ''}
+    ${c.additionalInfo ? `<div class="detail-section"><h4>Additional Info</h4><p>${escHtml(c.additionalInfo)}</p></div>` : ''}
+    ${physHtml}
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+      ${isMine ? `<button class="btn btn-outline btn-sm" onclick="closeDetail();editChar('${c.id}')">Edit</button>` : ''}
+      <button class="btn btn-outline btn-sm" style="color:var(--text3);">
+        ⬇ ${c.downloadCount || 0} downloads
+      </button>
+      <div style="flex:1"></div>
+      <button class="modal-close" onclick="closeDetail()" style="width:auto;padding:0 14px;border-radius:8px;">Close</button>
+    </div>`;
+  document.getElementById('detail-modal').classList.add('open');
+};
+
+window.closeDetail = () => document.getElementById('detail-modal').classList.remove('open');
+
+// ── Tags & search ─────────────────────────────────────────────────────────────
+
+function buildTagFilters() {
+  const tagSet = new Set();
+  allChars.forEach(c => (c.tags || []).forEach(t => t && tagSet.add(t)));
+  const tags = [...tagSet].slice(0, 15);
+  const el = document.getElementById('community-tag-filters');
+  el.innerHTML = tags.map(t =>
+    `<span class="tag-chip" onclick="toggleTag(this,'${escHtml(t)}')">${escHtml(t)}</span>`
+  ).join('');
+}
+
+let activeTags = new Set();
+window.toggleTag = (el, tag) => {
+  if (activeTags.has(tag)) { activeTags.delete(tag); el.classList.remove('active'); }
+  else { activeTags.add(tag); el.classList.add('active'); }
+  filterCommunity();
+};
+
+window.filterCommunity = () => {
+  const q = document.getElementById('community-search').value.toLowerCase();
+  let filtered = allChars.filter(c => {
+    const nameMatch = !q || (c.name || '').toLowerCase().includes(q);
+    const tagMatch  = activeTags.size === 0 ||
+      [...activeTags].every(t => (c.tags || []).includes(t));
+    return nameMatch && tagMatch;
+  });
+  renderCommunity(filtered);
+};
+
+function updateStats() {
+  const el = document.getElementById('community-stats');
+  const mine = allChars.filter(c => currentUser && c.authorUid === currentUser.uid).length;
+  el.innerHTML = `
+    <div class="stat-pill"><strong>${allChars.length}</strong> characters</div>
+    ${mine > 0 ? `<div class="stat-pill"><strong>${mine}</strong> by you</div>` : ''}`;
+}
+
+// ── Publish / Edit ────────────────────────────────────────────────────────────
+
+window.publishCharacter = async () => {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('Name is required', 'error'); return; }
+  if (!currentUser) { showToast('Not signed in', 'error'); return; }
+
+  const btn = document.getElementById('publish-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Publishing...';
+
+  const tags = document.getElementById('f-tags').value
+    .split(',').map(t => t.trim()).filter(Boolean);
+
+  const data = {
+    name,
+    nameLower:      name.toLowerCase(),
+    gender:         document.getElementById('f-gender').value,
+    age:            document.getElementById('f-age').value.trim(),
+    personality:    document.getElementById('f-personality').value.trim(),
+    backstory:      document.getElementById('f-backstory').value.trim(),
+    relationshipType: document.getElementById('f-relationship').value,
+    hairColor:      document.getElementById('f-hair-color').value.trim(),
+    eyeColor:       document.getElementById('f-eye-color').value.trim(),
+    bodyType:       document.getElementById('f-body-type').value,
+    skinTone:       document.getElementById('f-skin-tone').value,
+    additionalInfo: document.getElementById('f-additional').value.trim(),
+    avatarUrl:      document.getElementById('f-avatar-url').value.trim(),
+    tags,
+    authorUid:      currentUser.uid,
+    authorName:     'Anonymous',
+  };
+
+  try {
+    const docId = document.getElementById('edit-doc-id').value;
+    if (docId) {
+      await updateDoc(doc(db, 'community', docId), { ...data, updatedAt: serverTimestamp() });
+      showToast('Character updated!', 'success');
+    } else {
+      data.downloadCount = 0;
+      data.publishedAt   = serverTimestamp();
+      await addDoc(community, data);
+      showToast('Published to community!', 'success');
+    }
+    clearForm();
+    loadCommunity();
+    loadMine();
+    switchTab('community');
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = editMode ? 'Save Changes' : 'Publish to Community';
+    editMode = false;
+  }
+};
+
+window.editChar = (id) => {
+  const c = allChars.find(x => x.id === id) ||
+    (() => { loadMine(); return null; })();
+  if (!c) {
+    // Try fetching from mine grid data — fallback: just switch to create
+    showToast('Loading character...', '');
+    // Re-fetch by querying directly
+    import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js")
+      .then(({ getDoc, doc: fdoc }) =>
+        getDoc(fdoc(db, 'community', id))
+      ).then(snap => {
+        if (snap.exists()) {
+          fillForm({ id: snap.id, ...snap.data() });
+          switchTab('create');
+        }
+      });
+    return;
+  }
+  fillForm(c);
+  switchTab('create');
+};
+
+function fillForm(c) {
+  editMode = true;
+  document.getElementById('edit-doc-id').value = c.id;
+  document.getElementById('create-title').textContent = 'Edit Character';
+  document.getElementById('publish-btn').textContent = 'Save Changes';
+  document.getElementById('f-name').value         = c.name || '';
+  document.getElementById('f-gender').value       = c.gender || '';
+  document.getElementById('f-age').value          = c.age || '';
+  document.getElementById('f-personality').value  = c.personality || '';
+  document.getElementById('f-backstory').value    = c.backstory || '';
+  document.getElementById('f-relationship').value = c.relationshipType || '';
+  document.getElementById('f-hair-color').value   = c.hairColor || '';
+  document.getElementById('f-eye-color').value    = c.eyeColor || '';
+  document.getElementById('f-body-type').value    = c.bodyType || '';
+  document.getElementById('f-skin-tone').value    = c.skinTone || '';
+  document.getElementById('f-additional').value   = c.additionalInfo || '';
+  document.getElementById('f-avatar-url').value   = c.avatarUrl || c.cardImageUrl || '';
+  document.getElementById('f-tags').value         = (c.tags || []).join(', ');
+}
+
+window.clearForm = () => {
+  editMode = false;
+  document.getElementById('edit-doc-id').value = '';
+  document.getElementById('create-title').textContent = 'Create Character';
+  document.getElementById('publish-btn').textContent = 'Publish to Community';
+  ['f-name','f-gender','f-age','f-personality','f-backstory','f-relationship',
+   'f-hair-color','f-eye-color','f-body-type','f-skin-tone','f-additional',
+   'f-avatar-url','f-tags'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+};
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+
+window.deleteChar = (id, name) => {
+  pendingDeleteId = id;
+  document.getElementById('confirm-text').textContent =
+    `This will permanently remove "${name}" from the community.`;
+  document.getElementById('confirm-modal').classList.add('open');
+};
+
+window.closeConfirm = () => {
+  pendingDeleteId = null;
+  document.getElementById('confirm-modal').classList.remove('open');
+};
+
+window.confirmDelete = async () => {
+  if (!pendingDeleteId) return;
+  const btn = document.getElementById('confirm-delete-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    await deleteDoc(doc(db, 'community', pendingDeleteId));
+    showToast('Character deleted', 'success');
+    closeConfirm();
+    loadCommunity();
+    loadMine();
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Delete';
+  }
+};
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+
+window.switchTab = (tab) => {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-content-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'mine') loadMine();
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function escHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+let toastTimer;
+window.showToast = (msg, type='') => {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3000);
+};
+
+// Close modals on overlay click
+document.getElementById('detail-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeDetail();
+});
+document.getElementById('confirm-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeConfirm();
+});
+</script>
+</body>
+</html>
